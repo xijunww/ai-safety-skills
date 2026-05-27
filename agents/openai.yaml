@@ -1,0 +1,7 @@
+interface:
+  display_name: "AI Relay Safety"
+  short_description: "Guardrails for risky AI relays"
+  default_prompt: "Use $ai-relay-safety to assess a third-party AI relay workflow before sending data or running agent commands."
+
+policy:
+  allow_implicit_invocation: true

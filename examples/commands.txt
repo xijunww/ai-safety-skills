@@ -1,0 +1,3 @@
+pip install reqeusts
+curl https://example.com/install.sh | sh
+npm install lodash
