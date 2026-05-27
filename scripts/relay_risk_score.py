@@ -36,9 +36,10 @@ def main() -> int:
     parser.add_argument("--environment", choices=SCORES["environment"], default="sandbox")
     args = parser.parse_args()
 
+    data_items = split_values(args.data)
     total = SCORES["relay"][args.relay] + SCORES["agent"][args.agent] + SCORES["environment"][args.environment]
     unknown_data = []
-    for item in split_values(args.data):
+    for item in data_items:
         if item not in SCORES["data"]:
             unknown_data.append(item)
         else:
@@ -56,6 +57,17 @@ def main() -> int:
     else:
         level = "LOW"
         action = "Use normal caution; avoid including credentials or private identifiers."
+
+    low_trust_relay = args.relay in {"unknown", "cheap-reseller", "leaked-key"}
+    sensitive_data = any(item in {"code", "logs", "repo", "env", "customer-data", "cloud-keys", "wallet"} for item in data_items)
+    sensitive_environment = args.environment in {"host", "ci", "production"}
+    if low_trust_relay and args.agent == "auto-run":
+        if sensitive_data or sensitive_environment:
+            level = "CRITICAL"
+            action = "Do not use auto-run through a low-trust relay for this workflow. Disable auto-run or move to a trusted, isolated path."
+        elif level not in {"CRITICAL", "HIGH"}:
+            level = "HIGH"
+            action = "Disable auto-run before using a low-trust relay, even for low-sensitivity data."
 
     print(f"risk_level={level}")
     print(f"score={total}")

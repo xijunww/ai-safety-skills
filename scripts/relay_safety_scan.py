@@ -39,6 +39,7 @@ class Rule:
 SECRET_RULES = [
     Rule("private-key-block", "critical", re.compile(r"-----BEGIN (?:RSA |DSA |EC |OPENSSH |PGP )?PRIVATE KEY-----"), "Remove private keys and rotate if exposed."),
     Rule("wallet-seed-phrase", "critical", re.compile(r"\b(?:seed phrase|mnemonic|recovery phrase)\b", re.I), "Never send wallet recovery material through a relay."),
+    Rule("wallet-private-key-assignment", "critical", re.compile(r"(?i)\b(?:wallet[_-]?private[_-]?key|private[_-]?key|mnemonic|seed[_-]?phrase)\b\s*[:=]\s*['\"]?(?:0x)?[a-f0-9]{64}\b"), "Move wallet assets to a new wallet if exposed."),
     Rule("aws-access-key", "high", re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"), "Rotate the AWS access key."),
     Rule("google-api-key", "high", re.compile(r"\bAIza[0-9A-Za-z_\-]{35}\b"), "Restrict or rotate the Google API key."),
     Rule("github-token", "high", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{30,}\b"), "Revoke the GitHub token."),
@@ -59,8 +60,21 @@ COMMAND_RULES = [
     Rule("git-hooks", "high", re.compile(r"\.git[/\\]hooks|core\.hooksPath", re.I), "Review Git hook changes carefully."),
     Rule("shell-profile", "high", re.compile(r"(?:\.bashrc|\.zshrc|\.profile|Microsoft\.PowerShell_profile|profile\.ps1)", re.I), "Review persistence via shell profile changes."),
     Rule("scheduled-task", "high", re.compile(r"\b(?:schtasks|crontab|systemctl|launchctl)\b", re.I), "Review persistence or service creation."),
+    Rule("destructive-recursive-operation", "high", re.compile(r"(?:\brm\s+-rf\b|\bRemove-Item\b(?=.*(?:^|\s)-Recurse(?:\s|$))(?=.*(?:^|\s)-Force(?:\s|$)).*|\bdel\s+/s\s+/q\b|\brmdir\s+/s\s+/q\b)", re.I), "Review broad recursive delete commands manually."),
     Rule("package-install", "medium", re.compile(r"\b(?:pip|pip3|npm|pnpm|yarn|cargo|go)\s+(?:install|add|get)\b", re.I), "Verify package names, registries, lockfiles, and install scripts."),
     Rule("archive-upload-shape", "medium", re.compile(r"\b(?:tar|zip|7z|Compress-Archive)\b.+\b(?:curl|wget|Invoke-WebRequest|scp|sftp|nc)\b", re.I), "Check for exfiltration shape."),
+]
+
+
+SENSITIVE_PATH_RULES = [
+    Rule("env-file-path", "high", re.compile(r"(^|[/\\])\.env(?:\..*)?$", re.I), "Do not send environment files through an unknown relay."),
+    Rule("ssh-private-key-path", "critical", re.compile(r"(^|[/\\])(?:id_rsa|id_dsa|id_ecdsa|id_ed25519)(?:$|\.)", re.I), "Do not send SSH private keys; rotate if exposed."),
+    Rule("aws-credential-path", "high", re.compile(r"(^|[/\\])\.aws[/\\](?:credentials|config)$", re.I), "Do not send AWS credential/config files through an unknown relay."),
+    Rule("gcloud-credential-path", "high", re.compile(r"(^|[/\\])\.config[/\\]gcloud[/\\](?:application_default_credentials\.json|credentials\.db)$", re.I), "Do not send Google Cloud credential files through an unknown relay."),
+    Rule("azure-credential-path", "high", re.compile(r"(^|[/\\])\.azure[/\\](?:accessTokens\.json|azureProfile\.json|msal_token_cache\.json)$", re.I), "Do not send Azure credential files through an unknown relay."),
+    Rule("kubeconfig-path", "high", re.compile(r"(^|[/\\])(?:\.kube[/\\]config|kubeconfig)$", re.I), "Do not send Kubernetes config files through an unknown relay."),
+    Rule("registry-token-path", "high", re.compile(r"(^|[/\\])(?:\.npmrc|\.pypirc|\.netrc)$", re.I), "Do not send package registry tokens through an unknown relay."),
+    Rule("wallet-file-path", "critical", re.compile(r"(^|[/\\])(?:wallet\.dat|keystore|UTC--|seed|mnemonic)(?:$|[/\\.])", re.I), "Do not send wallet files or seed material through an unknown relay."),
 ]
 
 
@@ -157,6 +171,15 @@ def scan_text(label: str, text: str, rules: list[Rule]) -> list[tuple[str, str, 
     return findings
 
 
+def scan_path(label: str) -> list[tuple[str, str, int, str, str]]:
+    findings = []
+    normalized = label.replace("\\", "/")
+    for rule in SENSITIVE_PATH_RULES:
+        if rule.pattern.search(normalized):
+            findings.append((rule.severity, rule.name, 1, label, rule.advice))
+    return findings
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Scan files or commands before sharing with an unknown AI relay.")
     parser.add_argument("paths", nargs="*", type=Path, help="Files or directories to scan. Reads stdin when omitted.")
@@ -176,6 +199,8 @@ def main() -> int:
     if args.paths:
         for path in iter_files(args.paths):
             text = read_text(path)
+            for severity, name, line, snippet, advice in scan_path(str(path)):
+                all_findings.append((str(path), severity, name, line, snippet, advice))
             if text is None:
                 continue
             for severity, name, line, snippet, advice in scan_text(str(path), text, rules):
