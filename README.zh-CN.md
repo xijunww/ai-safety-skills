@@ -46,7 +46,7 @@
 Windows PowerShell:
 
 ```powershell
-git clone <repo-url> ai-relay-safety
+git clone git@github.com:xijunww/ai-safety-skills.git ai-relay-safety
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.codex\skills" | Out-Null
 Copy-Item -Recurse .\ai-relay-safety "$env:USERPROFILE\.codex\skills\ai-relay-safety"
 ```
@@ -54,7 +54,7 @@ Copy-Item -Recurse .\ai-relay-safety "$env:USERPROFILE\.codex\skills\ai-relay-sa
 macOS 或 Linux:
 
 ```bash
-git clone <repo-url> ai-relay-safety
+git clone git@github.com:xijunww/ai-safety-skills.git ai-relay-safety
 mkdir -p ~/.codex/skills
 cp -R ai-relay-safety ~/.codex/skills/ai-relay-safety
 ```
@@ -66,7 +66,7 @@ cp -R ai-relay-safety ~/.codex/skills/ai-relay-safety
 也可以把这个 Skill 作为项目的一部分保存，例如：
 
 ```bash
-git submodule add <repo-url> .codex/skills/ai-relay-safety
+git submodule add git@github.com:xijunww/ai-safety-skills.git .codex/skills/ai-relay-safety
 ```
 
 之后可以让 Codex 按路径使用这个项目内 Skill；如果你的 Codex 版本只自动发现用户级 skills，则可以再复制或软链接到用户级 `.codex/skills` 目录。

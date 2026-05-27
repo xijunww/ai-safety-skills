@@ -57,7 +57,7 @@ skills directory.
 Windows PowerShell:
 
 ```powershell
-git clone <repo-url> ai-relay-safety
+git clone git@github.com:xijunww/ai-safety-skills.git ai-relay-safety
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.codex\skills" | Out-Null
 Copy-Item -Recurse .\ai-relay-safety "$env:USERPROFILE\.codex\skills\ai-relay-safety"
 ```
@@ -65,7 +65,7 @@ Copy-Item -Recurse .\ai-relay-safety "$env:USERPROFILE\.codex\skills\ai-relay-sa
 macOS or Linux:
 
 ```bash
-git clone <repo-url> ai-relay-safety
+git clone git@github.com:xijunww/ai-safety-skills.git ai-relay-safety
 mkdir -p ~/.codex/skills
 cp -R ai-relay-safety ~/.codex/skills/ai-relay-safety
 ```
@@ -77,7 +77,7 @@ Restart or refresh Codex after installation so the skill can be discovered.
 You can also keep the skill inside a project repository:
 
 ```bash
-git submodule add <repo-url> .codex/skills/ai-relay-safety
+git submodule add git@github.com:xijunww/ai-safety-skills.git .codex/skills/ai-relay-safety
 ```
 
 Then ask Codex to use that checked-in skill by path, or copy/symlink it into your
